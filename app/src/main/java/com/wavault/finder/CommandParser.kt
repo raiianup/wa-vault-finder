@@ -19,6 +19,10 @@ object CommandParser {
         "open", "find", "kholo", "search", "get", "show", "khoj", "dhundho"
     )
 
+    private val FILLER_WORDS = setOf(
+        "karo", "kro", "do", "dijiye", "please", "pls"
+    )
+
     private val DOC_KEYWORDS = setOf(
         "pdf", "doc", "document", "file", "notes", "note", "ppt", "pptx",
         "xls", "xlsx", "txt", "csv", "zip", "rar", "apk"
@@ -28,42 +32,65 @@ object CommandParser {
         "link", "url", "website", "site", "webpage", "page"
     )
 
-    private val CONTACT_TRIGGERS = setOf(
-        "ke chat se", "ki chat se", "ke chat mein", "ki chat mein",
-        "se chat", "ki chat", "ke group", "ka group", "ka chat",
-        "from", "in", "chat", "group"
-    )
+    // Ordered longest-first so multi-word phrases like "ki chat se" win before shorter ones.
+    private val HINGLISH_CONNECTORS = listOf(
+        "ke chat se", "ki chat se", "ka chat se",
+        "ke chat mein", "ki chat mein", "ka chat mein",
+        "ke chat me", "ki chat me", "ka chat me",
+        "ke group se", "ki group se", "ka group se",
+        "ke group mein", "ki group mein", "ka group mein",
+        "ke group me", "ki group me", "ka group me",
+        "chat se", "chat mein", "chat me",
+        "group se", "group mein", "group me",
+        "ke chat", "ki chat", "ka chat",
+        "ke group", "ki group", "ka group",
+        "se", "mein"
+    ).map { it.split(" ") }
+
+    private val ENGLISH_CONNECTORS = listOf("from", "in")
 
     fun parse(input: String): SearchTask? {
-        if (input.isNullOrBlank()) return null
+        if (input.isBlank()) return null
 
         val normalized = input.lowercase(Locale.ROOT).trim()
         val tokens = normalized.split("\\s+".toRegex()).filter { it.isNotBlank() }
-
         if (tokens.isEmpty()) return null
 
-        // Check for search triggers
-        val hasSearchTrigger = tokens.any { SEARCH_TRIGGERS.contains(it) }
+        val hasSearchTrigger = tokens.any { it in SEARCH_TRIGGERS }
         if (!hasSearchTrigger) return null
 
-        // Detect target type (DOCS or LINKS)
-        var targetType: TargetType = TargetType.DOCS
-        var targetTypeIndex = -1
+        val (contactTokens, keywordTokens) = splitContactAndKeyword(tokens) ?: return null
 
-        for (i in tokens.indices) {
-            if (DOC_KEYWORDS.contains(tokens[i])) {
+        val contactName = contactTokens
+            .filter { it !in SEARCH_TRIGGERS && it !in FILLER_WORDS }
+            .joinToString(" ")
+            .trim()
+
+        var targetType = TargetType.DOCS
+        var matchedTargetWord: String? = null
+        for (token in keywordTokens) {
+            if (token in DOC_KEYWORDS) {
                 targetType = TargetType.DOCS
-                targetTypeIndex = i
+                matchedTargetWord = token
                 break
-            } else if (LINK_KEYWORDS.contains(tokens[i])) {
+            } else if (token in LINK_KEYWORDS) {
                 targetType = TargetType.LINKS
-                targetTypeIndex = i
+                matchedTargetWord = token
                 break
             }
         }
 
-        // Extract contact name and keyword
-        val (contactName, keyword) = extractContactAndKeyword(normalized, tokens, targetTypeIndex)
+        val filteredKeyword = keywordTokens
+            .filter {
+                it !in SEARCH_TRIGGERS &&
+                    it !in FILLER_WORDS &&
+                    it !in DOC_KEYWORDS &&
+                    it !in LINK_KEYWORDS
+            }
+            .joinToString(" ")
+            .trim()
+
+        val keyword = filteredKeyword.ifBlank { matchedTargetWord ?: "" }
 
         if (contactName.isBlank() || keyword.isBlank()) {
             return null
@@ -76,50 +103,32 @@ object CommandParser {
         )
     }
 
-    private fun extractContactAndKeyword(
-        normalized: String,
-        tokens: List<String>,
-        targetTypeIndex: Int
-    ): Pair<String, String> {
-        // Find contact trigger position
-        var contactTriggerIndex = -1
-        var contactTriggerLen = 0
-
-        for (i in tokens.indices) {
-            // Check multi-word triggers
-            for (trigger in CONTACT_TRIGGERS) {
-                val triggerWords = trigger.split(" ")
-                if (i + triggerWords.size <= tokens.size) {
-                    val slice = tokens.subList(i, i + triggerWords.size).joinToString(" ")
-                    if (slice == trigger) {
-                        contactTriggerIndex = i
-                        contactTriggerLen = triggerWords.size
-                        break
-                    }
+    private fun splitContactAndKeyword(tokens: List<String>): Pair<List<String>, List<String>>? {
+        // Hinglish pattern: "<contact> <connector> <keyword/type> [trigger]"
+        for (connector in HINGLISH_CONNECTORS) {
+            val size = connector.size
+            for (i in 0..(tokens.size - size)) {
+                if (tokens.subList(i, i + size) == connector) {
+                    return Pair(tokens.subList(0, i), tokens.subList(i + size, tokens.size))
                 }
             }
-            if (contactTriggerIndex != -1) break
         }
 
-        if (contactTriggerIndex == -1) {
-            return Pair("", "")
+        // English pattern: "<trigger> <keyword/type> from|in <contact> [chat]"
+        for (connector in ENGLISH_CONNECTORS) {
+            val idx = tokens.indexOf(connector)
+            if (idx != -1) {
+                val rawContactPart = tokens.subList(idx + 1, tokens.size)
+                val contactPart = if (rawContactPart.lastOrNull() == "chat") {
+                    rawContactPart.dropLast(1)
+                } else {
+                    rawContactPart
+                }
+                return Pair(contactPart, tokens.subList(0, idx))
+            }
         }
 
-        // Contact name is before the trigger
-        val contactTokens = tokens.subList(0, contactTriggerIndex)
-            .filter { it !in SEARCH_TRIGGERS && it !in DOC_KEYWORDS && it !in LINK_KEYWORDS }
-        val contactName = contactTokens.joinToString(" ")
-
-        // Keyword is after the trigger and before target type (if found)
-        var keywordStart = contactTriggerIndex + contactTriggerLen
-        var keywordEnd = if (targetTypeIndex != -1) targetTypeIndex else tokens.size
-
-        // Skip any remaining search triggers in keyword area
-        val keywordTokens = tokens.subList(keywordStart, keywordEnd)
-            .filter { it !in SEARCH_TRIGGERS && it !in DOC_KEYWORDS && it !in LINK_KEYWORDS }
-        val keyword = keywordTokens.joinToString(" ")
-
-        return Pair(contactName, keyword)
+        return null
     }
 
     fun parseWithFallback(
