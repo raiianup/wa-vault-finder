@@ -1,11 +1,9 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:packageNames="com.whatsapp"
-    android:accessibilityEventTypes="typeAllMasked"
+    android:accessibilityEventTypes="typeAllMask"
     android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault|flagReportViewIds|flagRetrieveInteractiveWindows"
     android:canRetrieveWindowContent="true"
-    android:cardinality="single"
-    android:flags="flagDefault"
+    android:description="@string/accessibility_service_description"
     android:notificationTimeout="100"
-    android:settingsTitle="@string/accessibility_service_name"
-    android:summary="@string/accessibility_service_description" />
+    android:packageNames="com.whatsapp" />
