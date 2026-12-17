@@ -1,12 +1,8 @@
 package com.wavault.finder
 
-import androidx.lifecycle.ViewModel
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.MutableStateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.asStateFlow
 
 enum class BotState {
     IDLE,
@@ -22,33 +18,25 @@ data class ActiveTask(
     val targetType: TargetType
 )
 
-class BotStateHolder : ViewModel() {
+object BotStateHolder {
 
-    private val _botState = MutableStateFlow<BotState>(BotState.IDLE)
-    val botState: StateFlow<BotState> = _botState
+    private val _botState = MutableStateFlow(BotState.IDLE)
+    val botState: StateFlow<BotState> = _botState.asStateFlow()
 
-    private val _statusMessage = MutableStateFlow<String>("Ready")
-    val statusMessage: StateFlow<String> = _statusMessage
+    private val _statusMessage = MutableStateFlow("Ready")
+    val statusMessage: StateFlow<String> = _statusMessage.asStateFlow()
 
     private val _lastError = MutableStateFlow<String?>(null)
-    val lastError: StateFlow<String?> = _lastError
+    val lastError: StateFlow<String?> = _lastError.asStateFlow()
 
     private val _activeTask = MutableStateFlow<ActiveTask?>(null)
-    val activeTask: StateFlow<ActiveTask?> = _activeTask
-
-    private var job: Job? = null
-    private val scope = CoroutineScope(Dispatchers.Main + Job())
+    val activeTask: StateFlow<ActiveTask?> = _activeTask.asStateFlow()
 
     fun startTask(task: ActiveTask) {
         _activeTask.value = task
         _botState.value = BotState.RUNNING
         _statusMessage.value = "Starting search for ${task.contactName}..."
         _lastError.value = null
-
-        job = scope.launch {
-            // The actual work is done by the Accessibility Service
-            // This just tracks state
-        }
     }
 
     fun updateStatus(message: String) {
@@ -67,8 +55,6 @@ class BotStateHolder : ViewModel() {
     }
 
     fun cancel() {
-        job?.cancel()
-        job = null
         _botState.value = BotState.IDLE
         _activeTask.value = null
         _statusMessage.value = "Cancelled"
@@ -80,10 +66,5 @@ class BotStateHolder : ViewModel() {
         _activeTask.value = null
         _statusMessage.value = "Ready"
         _lastError.value = null
-    }
-
-    override fun onCleared() {
-        super.onCleared()
-        scope.cancel()
     }
 }
