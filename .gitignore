@@ -1,0 +1,13 @@
+# Gradle
+.gradle/
+build/
+
+# Local properties
+local.properties
+
+# IDE
+.idea/
+*.iml
+
+# Project specific
+prompt.txt

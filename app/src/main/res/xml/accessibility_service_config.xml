@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:packageNames="com.whatsapp"
+    android:accessibilityEventTypes="typeAllMasked"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:canRetrieveWindowContent="true"
+    android:cardinality="single"
+    android:flags="flagDefault"
+    android:notificationTimeout="100"
+    android:settingsTitle="@string/accessibility_service_name"
+    android:summary="@string/accessibility_service_description" />

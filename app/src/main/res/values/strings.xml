@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<resources>
+    <string name="app_name">WA Vault Finder</string>
+
+    <string name="accessibility_service_name">WA Vault Bot</string>
+    <string name="accessibility_service_description">Automation service to find and open WhatsApp documents and links</string>
+
+    <string name="contact_name_hint">Contact Name (e.g., Rahul, CS Group)</string>
+    <string name="keyword_hint">Keyword (e.g., physics, quantum, notes)</string>
+    <string name="search_action">Search</string>
+    <string name="mic_action">Tap to Speak</string>
+    <string name="find_and_open">Find &amp; Open</string>
+    <string name="stop_cancel">Stop / Cancel</string>
+    <string name="status_idle">Ready</string>
+    <string name="status_loading">Processing...</string>
+    <string name="error_speech_unavailable">Speech service not available. Please install offline speech pack.</string>
+    <string name="error_no_whatsapp">WhatsApp not installed.</string>
+    <string name="error_accessibility_disabled">Accessibility Service disabled. Enable in Settings.</string>
+    <string name="error_timeout">Operation timed out. Try again.</string>
+    <string name="error_no_result">No matching document or link found.</string>
+
+    <string name="docs_tab_label">Docs</string>
+    <string name="links_tab_label">Links</string>
+
+    <string name="accessibility_status_enabled">Accessibility: Enabled</string>
+    <string name="accessibility_status_disabled">Accessibility: Disabled</string>
+    <string name="enable_accessibility">Enable in Settings</string>
+
+    <string name="permission_rationale">Microphone access is required for voice commands.</string>
+
+    <string name="recent_searches_label">Recent Searches</string>
+    <string name="clear_history">Clear History</string>
+
+    <!-- WhatsApp UI Labels (patch without code changes) -->
+    <string name="wa_media_links_docs">Media, links, and docs</string>
+    <string name="wa_docs_tab">Docs</string>
+    <string name="wa_links_tab">Links</string>
+    <string name="wa_search_placeholder">Search</string>
+    <string name="wa_tap_to_open">Tap to open</string>
+
+    <!-- Command parser UI labels -->
+    <string name="tab_docs">DOCS</string>
+    <string name="tab_links">LINKS</string>
+</resources>
